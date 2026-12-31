@@ -13,6 +13,13 @@
     padding: 0px;
 }
 
+.MMM-FroniusSolar5 .solar5-title {
+    margin: 0 0 10px 0;
+    color: #fff;
+    font-size: 20px;
+    text-align: center;
+}
+
 .MMM-FroniusSolar5 .inverter-wrapper {
     margin-bottom: 20px;
     border-bottom: 1px solid #444;

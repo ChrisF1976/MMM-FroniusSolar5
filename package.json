@@ -1,6 +1,6 @@
 {
   "name": "MMM-FroniusSolar5",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Ein MagicMirror² Modul zur Visualisierung von Fronius-Solardaten mit stilisierten SVG-Gauges. Multi-Inverter Support.",
   "main": "MMM-FroniusSolar5.js",
   "scripts": {

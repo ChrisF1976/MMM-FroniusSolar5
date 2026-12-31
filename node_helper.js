@@ -8,6 +8,13 @@ module.exports = NodeHelper.create({
         console.log("MMM-FroniusSolar5 node helper started");
     },
 
+    stop: function () {
+        if (this.fetchInterval) {
+            clearInterval(this.fetchInterval);
+            this.fetchInterval = null;
+        }
+    },
+
     socketNotificationReceived: function (notification, payload) {
         if (notification === "SET_CONFIG_5") {
             this.config = payload;
@@ -22,7 +29,13 @@ module.exports = NodeHelper.create({
     },
 
     startFetchingData: function () {
+        if (this.fetchInterval) {
+            clearInterval(this.fetchInterval);
+            this.fetchInterval = null;
+        }
+
         if (this.config && this.inverterIPs.length > 0) {
+            this.getFroniusData();
             this.fetchInterval = setInterval(() => {
                 this.getFroniusData();
             }, this.config.updateInterval || 60000);
@@ -50,9 +63,10 @@ module.exports = NodeHelper.create({
             .then(data => {
                 const siteData = data?.Body?.Data?.Site || {};
                 const inverters = data?.Body?.Data?.Inverters || {};
-                const inverterIDs = Object.keys(inverters);
-                const firstInverterID = inverterIDs.length > 0 ? inverterIDs[0] : null;
-                const inverterData = firstInverterID ? inverters[firstInverterID] : {};
+                const socValues = Object.values(inverters)
+                    .map(inverter => Number(inverter?.SOC))
+                    .filter(soc => Number.isFinite(soc) && soc >= 0 && soc <= 100);
+                const firstSOC = socValues.length > 0 ? socValues[0] : null;
 
                 const result = {
                     inverterIP: ip,
@@ -61,7 +75,8 @@ module.exports = NodeHelper.create({
                         P_Grid: siteData.P_Grid || 0,
                         P_Load: siteData.P_Load || 0,
                         P_PV: siteData.P_PV || 0,
-                        Inverters: { "1": { SOC: inverterData.SOC || 0 } },
+                        SOCs: socValues,
+                        Inverters: firstSOC !== null ? { "1": { SOC: firstSOC } } : {},
                     }
                 };
 
