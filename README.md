@@ -96,6 +96,7 @@ Add the module to the `config.js` file:
 |-------------------|-------------------|-----------------------------------------------------------------------------------|
 | `title`           | `"Fronius Solar Monitoring"` | Text displayed at the top of the module.                                      |
 | `displayTitle`    | `true`            | Set to `false` to hide the module title.                                          |
+| `locale`          | `""`              | Locale for number formatting, e.g. `"de-DE"` or `"en-US"`. If empty or malformed, the browser locale is used. |
 | `InverterIPs`     | `["192.168.178.134"]` | Array of inverter IP addresses.                                                |
 | `ShowIndividualInverters`  | `false`  | When true, shows each inverter's data separately                                  |
 | `updateInterval`  | `60000` (60 sec)  | Time interval (in milliseconds) between data updates from the Fronius system.     |

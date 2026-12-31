@@ -2,6 +2,7 @@ Module.register("MMM-FroniusSolar5", {
     defaults: {
         title: "Fronius Solar Monitoring",
         displayTitle: true,
+        locale: "",
         InverterIPs: ["192.168.178.134"],
         ShowIndividualInverters: false,
         updateInterval: 60000,
@@ -42,7 +43,11 @@ Module.register("MMM-FroniusSolar5", {
     },
 
     getStyles: function () {
-        return ["MMM-FroniusSolar5.css", "https://code.iconify.design/2/2.2.1/iconify.min.js"];
+        return ["MMM-FroniusSolar5.css"];
+    },
+
+    getScripts: function () {
+        return ["https://code.iconify.design/2/2.2.1/iconify.min.js"];
     },
 
     socketNotificationReceived: function (notification, payload) {
@@ -71,7 +76,7 @@ Module.register("MMM-FroniusSolar5", {
                     : null
             };
             this.calculateAggregatedData();
-            this.updateDom();
+            this.updateDom(0);
         }
     },
     
@@ -167,7 +172,15 @@ Module.register("MMM-FroniusSolar5", {
         const strokeWidth = 12;
         const svgSize = 350;
         const outerPower = P_Load;
-        const formatNumber = value => new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
+        const formatOptions = { maximumFractionDigits: 0 };
+        let numberFormat;
+        try {
+            numberFormat = new Intl.NumberFormat(this.config.locale || undefined, formatOptions);
+        } catch (error) {
+            // Malformed locale tags (e.g. "de_DE") throw a RangeError
+            numberFormat = new Intl.NumberFormat(undefined, formatOptions);
+        }
+        const formatNumber = value => numberFormat.format(value);
 
         const positions = {
             PV: { x: 75, y: 75 },
@@ -302,13 +315,19 @@ Module.register("MMM-FroniusSolar5", {
                     ${label}
                 </div>
             `;
+            // A cached icon is inserted immediately; the placeholder above is only filled asynchronously, which flashes
+            const iconSvg = window.Iconify && window.Iconify.renderSVG(icon);
+            if (iconSvg) {
+                iconSvg.style.marginRight = "5px";
+                labelContainer.querySelector(".iconify").replaceWith(iconSvg);
+            }
             group.appendChild(labelContainer);
 
             return group;
         };
 
         const pvMaxPower = Number(this.config.MaxPowerPV) > 0 ? Number(this.config.MaxPowerPV) : 10400;
-        const maxPower = Number(this.config.MaxPower) > 0 ? Number(this.config.MaxPower) : 1000;
+        const maxPower = Number(this.config.MaxPower) > 0 ? Number(this.config.MaxPower) : 10400;
         const pvPercentage = Math.max(0, Math.min((P_PV || 0) / pvMaxPower, 1));
         const gridPercentage = Math.max(0, Math.min(Math.abs(P_Grid || 0) / maxPower, 1));
         const socPercentage = Math.max(0, Math.min((SOC || 0) / 100, 1));
