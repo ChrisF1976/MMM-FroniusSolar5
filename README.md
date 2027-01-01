@@ -84,8 +84,31 @@ Add the module to the `config.js` file:
 {
 		    module: "MMM-FroniusSolar5",
 		    position: "bottom_center",
+		    header: "Solar Monitoring",
 		    config: {
-		        InverterIPs: ["192.168.178.134", "192.168.178.84"] // Array of inverter IPs
+		        InverterIPs: ["192.168.178.134", "192.168.178.84"], // Array of inverter IPs
+		        updateInterval: 5*1000,
+		        icons: {
+		            P_Akku: "mdi:car-battery",
+		            P_Grid: "mdi:transmission-tower",
+		            P_Load: "mdi:home-lightbulb",
+		            P_PV: "mdi:solar-panel-large"
+		        },
+		        Radius: 50,
+		        MaxPower: 4000,
+		        MaxPowerPV: 10400,
+		        ShowText: true,
+		        ShowIndividualInverters: false, // Set to true to show each inverter separately
+		        TextMessge: [
+		            { over: "600", Text: "Leicht erhöhter Netzbezug.", color: "#999" },
+		            { over: "1000", Text: "Na Na Na. Über 1 KW Netzbezug!", color: "#ffffff" },
+		            { over: "1500", Text: "Zu Wenig Sonne. Über 1,5KW Netzbezug. Warten?", color: "#eea205" },
+		            { over: "2500", Text: "Muss das wirklich sein? Über 2,5KW aus dem Netz!", color: "#ec7c25"},
+		            { over: "5000", Text: "Auto lädt, richtig? Nächstes Mal auf Sonne warten.", color: "#cc0605"},
+		            { under: "-500", Text: "Sonne scheint! Mehr als 500W frei.", color: "#f8f32b" },
+		            { under: "-2000", Text: "Wäsche waschen! Über 2KW freie Energie!", color: "#00bb2d"},
+		            { under: "-4000", Text: "Auto laden! Über 4KW freie Energie!", color: "#f80000"}, 
+		        ],
 		    },
 		},
 ```
