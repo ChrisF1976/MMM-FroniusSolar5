@@ -84,32 +84,8 @@ Add the module to the `config.js` file:
 {
 		    module: "MMM-FroniusSolar5",
 		    position: "bottom_center",
-		    header: "Solar Monitoring",
 		    config: {
-		        InverterIPs: ["192.168.178.134", "192.168.178.84"], // Array of inverter IPs
-		        updateInterval: 5*1000,
-		        width: "300px",
-		        icons: {
-		            P_Akku: "mdi:car-battery",
-		            P_Grid: "mdi:transmission-tower",
-		            P_Load: "mdi:home-lightbulb",
-		            P_PV: "mdi:solar-panel-large"
-		        },
-		        Radius: 50,
-		        MaxPower: 4000,
-		        MaxPowerPV: 10400,
-		        ShowText: true,
-		        ShowIndividualInverters: false, // Set to true to show each inverter separately
-		        TextMessge: [
-		            		{ about: "600", Text: "Leicht erhöhter Netzbezug.", color: "#999" },
-							{ about: "1000", Text: "Na Na Na. Über 1 KW Netzbezug!", color: "#ffffff" },
-							{ about: "1500", Text: "Zu Wenig Sonne. Über 1,5KW Netzbezug. Warten?", color: "#eea205" },
-							{ about: "2500", Text: "Muss das wirklich sein? Über 2,5KW aus dem Netz!", color: "#ec7c25"},
-							{ about: "5000", Text: "Auto lädt, richtig? Nächstes Mal auf Sonne warten.", color: "#cc0605"},
-							{ less: "-500", Text: "Sonne scheint! Mehr als 500W frei.", color: "#f8f32b" },
-							{ less: "-2000", Text: "Wäsche waschen! Über 2KW freie Energie!", color: "#00bb2d"},
-							{ less: "-4000", Text: "Auto laden! Über 4KW freie Energie!", color: "f80000"}, 
-		        ],
+		        InverterIPs: ["192.168.178.134", "192.168.178.84"] // Array of inverter IPs
 		    },
 		},
 ```
@@ -118,24 +94,51 @@ Add the module to the `config.js` file:
 
 | **Option**        | **Default**       | **Description**                                                                   |
 |-------------------|-------------------|-----------------------------------------------------------------------------------|
-| `InverterIPs`     | `[]`              | Array of inverter IP addresses.                                                   |
+| `title`           | `"Fronius Solar Monitoring"` | Text displayed at the top of the module.                                      |
+| `displayTitle`    | `true`            | Set to `false` to hide the module title.                                          |
+| `locale`          | `""`              | Locale for number formatting, e.g. `"de-DE"` or `"en-US"`. If empty or malformed, the browser locale is used. |
+| `InverterIPs`     | `["192.168.178.134"]` | Array of inverter IP addresses.                                                |
 | `ShowIndividualInverters`  | `false`  | When true, shows each inverter's data separately                                  |
-| `updateInterval`  | `5*1000` (5 sec)  | Time interval (in milliseconds) between data updates from the Fronius system.     |
-| `icons`           | N/A               | Define custom Icons for power flow elements - [Iconify](https://iconify.design)   |
-| `Radius`          | `120`             | Radius of the SVG gauges (in pixels).                                             |
-| `MaxPower`        | `4000`            | Maximum power value for scaling P_Grid and P_Load gauges.                         |
+| `updateInterval`  | `60000` (60 sec)  | Time interval (in milliseconds) between data updates from the Fronius system.     |
+| `icons`           | See defaults below | Define custom Icons for power flow elements - [Iconify](https://iconify.design) |
+| `Radius`          | `80`              | Radius of the SVG gauges (in pixels).                                             |
+| `MaxPower`        | `10400`           | Maximum power value for scaling P_Grid and P_Load gauges.                         |
 | `MaxPowerPV`      | `10400`           | Maximum power value for scaling P_PV (solar panel power).                         |
 | `ShowText`        | `true`            | Enable or disable dynamic text messages below the gauges.                         |
-| `TextMessge`      | `[]`              | Array of objects defining conditional text messages based on P_Grid values.       |
+| `TextMessge`      | 8 predefined messages | Array of objects defining conditional text messages based on P_Grid values. |
+
+Default icons:
+
+```js
+{
+    P_Akku: "mdi:car-battery",
+    P_Grid: "mdi:transmission-tower",
+    P_Load: "mdi:home-lightbulb",
+    P_PV: "mdi:solar-panel-large"
+}
+```
 
 #### Text Message Format
 
 | **Key**   | **Description**                                                     |
 |-----------|---------------------------------------------------------------------|
-| `about`   | Display the message when P_Grid exceeds this value.                 |
-| `less`    | Display the message when P_Grid is below this value.                |
+| `over`    | Display the message when P_Grid exceeds this value. Legacy `about` is also accepted. |
+| `under`   | Display the message when P_Grid is below this value. Legacy `less` is also accepted. |
 | `Text`    | The message to display.                                             |
 | `color`   | Color of the message text (hex or CSS color names).                 |
+
+#### Default Text Messages
+
+| **Condition** | **Message** | **Color** |
+|---------------|-------------|-----------|
+| `P_Grid > 600 W` | Leicht erhöhter Netzbezug. | `#999` |
+| `P_Grid > 1000 W` | Über 1 KW Netzbezug! | `#ffffff` |
+| `P_Grid > 1500 W` | Über 1,5KW Netzbezug. | `#eea205` |
+| `P_Grid > 2500 W` | Über 2,5KW aus dem Netz! | `#ec7c25` |
+| `P_Grid > 5000 W` | Auto lädt, richtig? Nächstes Mal auf Sonne warten. | `#cc0605` |
+| `P_Grid < -500 W` | Sonne scheint! Mehr als 500W frei. | `#f8f32b` |
+| `P_Grid < -2000 W` | Wäsche waschen! Über 2KW freie Energie! | `#00bb2d` |
+| `P_Grid < -4000 W` | Auto laden! Über 4KW freie Energie! | `#f80000` |
 
 
 ## How It Works

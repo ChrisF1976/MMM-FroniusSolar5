@@ -1,5 +1,8 @@
 Module.register("MMM-FroniusSolar5", {
     defaults: {
+        title: "Fronius Solar Monitoring",
+        displayTitle: true,
+        locale: "",
         InverterIPs: ["192.168.178.134"],
         ShowIndividualInverters: false,
         updateInterval: 60000,
@@ -10,18 +13,18 @@ Module.register("MMM-FroniusSolar5", {
             P_PV: "mdi:solar-panel-large",
         },
         Radius: 80,
-        MaxPower: 1000,
+        MaxPower: 10400,
         MaxPowerPV: 10400,
         ShowText: true,
         TextMessge: [
-            { about: "600", Text: "Leicht erhöhter Netzbezug.", color: "#999" },
-            { about: "1000", Text: "Über 1 KW Netzbezug!", color: "#ffffff" },
-            { about: "1500", Text: "Über 1,5KW Netzbezug.", color: "#eea205" },
-            { about: "2500", Text: "Über 2,5KW aus dem Netz!", color: "#ec7c25" },
-            { about: "5000", Text: "Auto lädt, richtig? Nächstes Mal auf Sonne warten.", color: "#cc0605" },
-            { less: "-500", Text: "Sonne scheint! Mehr als 500W frei.", color: "#f8f32b" },
-            { less: "-2000", Text: "Wäsche waschen! Über 2KW freie Energie!", color: "#00bb2d" },
-            { less: "-4000", Text: "Auto laden! Über 4KW freie Energie!", color: "#f80000" },
+            { over: "600", Text: "Leicht erhöhter Netzbezug.", color: "#999" },
+            { over: "1000", Text: "Über 1 KW Netzbezug!", color: "#ffffff" },
+            { over: "1500", Text: "Über 1,5KW Netzbezug.", color: "#eea205" },
+            { over: "2500", Text: "Über 2,5KW aus dem Netz!", color: "#ec7c25" },
+            { over: "5000", Text: "Auto lädt, richtig? Nächstes Mal auf Sonne warten.", color: "#cc0605" },
+            { under: "-500", Text: "Sonne scheint! Mehr als 500W frei.", color: "#f8f32b" },
+            { under: "-2000", Text: "Wäsche waschen! Über 2KW freie Energie!", color: "#00bb2d" },
+            { under: "-4000", Text: "Auto laden! Über 4KW freie Energie!", color: "#f80000" },
         ],
     },
 
@@ -31,33 +34,49 @@ Module.register("MMM-FroniusSolar5", {
         this.inverterData = {};
         console.log("[MMM-FroniusSolar5] Starting module...");
         this.sendSocketNotification("SET_CONFIG_5", this.config);
-        this.scheduleUpdate();
+    },
+
+    stop: function () {
+        this.inverterData = {};
+        this.solarData = null;
+        this.solarSOC = null;
     },
 
     getStyles: function () {
-        return ["MMM-FroniusSolar5.css", "https://code.iconify.design/2/2.2.1/iconify.min.js"];
+        return ["MMM-FroniusSolar5.css"];
     },
 
-    scheduleUpdate: function () {
-        const self = this;
-        setInterval(function () {
-            self.sendSocketNotification("GET_FRONIUS_DATA_5");
-        }, this.config.updateInterval);
+    getScripts: function () {
+        return ["https://code.iconify.design/2/2.2.1/iconify.min.js"];
     },
 
     socketNotificationReceived: function (notification, payload) {
         if (notification === "FRONIUS_DATA_5") {
+            let socValues = Array.isArray(payload.data.SOCs)
+                ? payload.data.SOCs.map(soc => Number(soc)).filter(soc => Number.isFinite(soc) && soc >= 0 && soc <= 100)
+                : [];
+
+            if (socValues.length === 0) {
+                const legacySOC = payload.data.Inverters &&
+                    payload.data.Inverters["1"] &&
+                    Number(payload.data.Inverters["1"].SOC);
+                if (Number.isFinite(legacySOC) && legacySOC >= 0 && legacySOC <= 100) {
+                    socValues = [legacySOC];
+                }
+            }
+
             this.inverterData[payload.inverterIP] = {
                 P_Akku: Math.round(payload.data.P_Akku || 0),
                 P_Grid: Math.round(payload.data.P_Grid || 0),
                 P_Load: Math.round(payload.data.P_Load || 0),
                 P_PV: Math.round(payload.data.P_PV || 0),
-                SOC: payload.data.Inverters && payload.data.Inverters["1"] && payload.data.Inverters["1"].SOC
-                    ? Math.round(payload.data.Inverters["1"].SOC)
-                    : 0
+                SOCs: socValues,
+                SOC: socValues.length > 0
+                    ? Math.round(socValues.reduce((sum, soc) => sum + soc, 0) / socValues.length)
+                    : null
             };
             this.calculateAggregatedData();
-            this.updateDom();
+            this.updateDom(0);
         }
     },
     
@@ -70,7 +89,7 @@ Module.register("MMM-FroniusSolar5", {
             SOC: 0
         };
         
-        let inverterCount = 0;
+        let socValues = [];
         
         for (const ip in this.inverterData) {
             const data = this.inverterData[ip];
@@ -78,12 +97,13 @@ Module.register("MMM-FroniusSolar5", {
             aggregated.P_Grid += data.P_Grid;
             aggregated.P_Load += data.P_Load;
             aggregated.P_PV += data.P_PV;
-            aggregated.SOC += data.SOC;
-            inverterCount++;
+            socValues = socValues.concat(data.SOCs || []);
         }
         
-        if (inverterCount > 0) {
-            aggregated.SOC = Math.round(aggregated.SOC / inverterCount);
+        if (socValues.length > 0) {
+            aggregated.SOC = Math.round(socValues.reduce((sum, soc) => sum + soc, 0) / socValues.length);
+        } else {
+            aggregated.SOC = null;
         }
         
         this.solarData = {
@@ -100,8 +120,17 @@ Module.register("MMM-FroniusSolar5", {
         const wrapper = document.createElement("div");
         wrapper.className = "solar5-wrapper";
 
+        if (this.config.displayTitle) {
+            const title = document.createElement("h2");
+            title.className = "solar5-title";
+            title.textContent = this.config.title;
+            wrapper.appendChild(title);
+        }
+
         if (!this.solarData || Object.keys(this.inverterData).length === 0) {
-            wrapper.innerHTML = "Loading solar data...";
+            const loading = document.createElement("div");
+            loading.textContent = "Loading solar data...";
+            wrapper.appendChild(loading);
             return wrapper;
         }
 
@@ -142,7 +171,16 @@ Module.register("MMM-FroniusSolar5", {
         const radius = this.config.Radius || 80;
         const strokeWidth = 12;
         const svgSize = 350;
-        const outerPower = P_Grid + P_Akku + P_PV;
+        const outerPower = P_Load;
+        const formatOptions = { maximumFractionDigits: 0 };
+        let numberFormat;
+        try {
+            numberFormat = new Intl.NumberFormat(this.config.locale || undefined, formatOptions);
+        } catch (error) {
+            // Malformed locale tags (e.g. "de_DE") throw a RangeError
+            numberFormat = new Intl.NumberFormat(undefined, formatOptions);
+        }
+        const formatNumber = value => numberFormat.format(value);
 
         const positions = {
             PV: { x: 75, y: 75 },
@@ -277,15 +315,28 @@ Module.register("MMM-FroniusSolar5", {
                     ${label}
                 </div>
             `;
+            // A cached icon is inserted immediately; the placeholder above is only filled asynchronously, which flashes
+            const iconSvg = window.Iconify && window.Iconify.renderSVG(icon);
+            if (iconSvg) {
+                iconSvg.style.marginRight = "5px";
+                labelContainer.querySelector(".iconify").replaceWith(iconSvg);
+            }
             group.appendChild(labelContainer);
 
             return group;
         };
 
-        svg.appendChild(createGauge(positions.PV.x, positions.PV.y, `${P_PV || 0} W`, null, Math.min((P_PV || 0) / this.config.MaxPowerPV, 1), pvColor, "PV", this.config.icons.P_PV, "top"));
-        svg.appendChild(createGauge(positions.Grid.x, positions.Grid.y, `${P_Grid || 0} W`, null, Math.min(Math.abs(P_Grid || 0) / this.config.MaxPower, 1), gridColor, "Grid", this.config.icons.P_Grid, "top"));
-        svg.appendChild(createGauge(positions.Akku.x, positions.Akku.y, `${SOC || 0}%`, `${P_Akku || 0} W`, Math.min(SOC / 100, 1), akkuColor, "Akku", this.config.icons.P_Akku, "bottom"));
-        svg.appendChild(createGauge(positions.House.x, positions.House.y, `${outerPower || 0} W`, null, Math.min(Math.abs(outerPower || 0) / this.config.MaxPower, 1), houseColor, "House", this.config.icons.P_Load, "bottom"));
+        const pvMaxPower = Number(this.config.MaxPowerPV) > 0 ? Number(this.config.MaxPowerPV) : 10400;
+        const maxPower = Number(this.config.MaxPower) > 0 ? Number(this.config.MaxPower) : 10400;
+        const pvPercentage = Math.max(0, Math.min((P_PV || 0) / pvMaxPower, 1));
+        const gridPercentage = Math.max(0, Math.min(Math.abs(P_Grid || 0) / maxPower, 1));
+        const socPercentage = Math.max(0, Math.min((SOC || 0) / 100, 1));
+        const housePercentage = Math.max(0, Math.min(Math.abs(P_Load || 0) / maxPower, 1));
+
+        svg.appendChild(createGauge(positions.PV.x, positions.PV.y, `${formatNumber(P_PV || 0)} W`, null, pvPercentage, pvColor, "PV", this.config.icons.P_PV, "top"));
+        svg.appendChild(createGauge(positions.Grid.x, positions.Grid.y, `${formatNumber(P_Grid || 0)} W`, null, gridPercentage, gridColor, "Grid", this.config.icons.P_Grid, "top"));
+        svg.appendChild(createGauge(positions.Akku.x, positions.Akku.y, SOC === null ? "N/A" : `${formatNumber(SOC)}%`, `${formatNumber(P_Akku || 0)} W`, socPercentage, akkuColor, "Akku", this.config.icons.P_Akku, "bottom"));
+        svg.appendChild(createGauge(positions.House.x, positions.House.y, `${formatNumber(Math.abs(P_Load || 0))} W`, null, housePercentage, houseColor, "House", this.config.icons.P_Load, "bottom"));
 
         return svg;
     },
@@ -298,14 +349,23 @@ Module.register("MMM-FroniusSolar5", {
         let selectedMessage = null;
 
         for (const message of messageConfig) {
-            if (
-                (message.about && this.solarData.P_Grid > parseInt(message.about)) ||
-                (message.less && this.solarData.P_Grid < parseInt(message.less))
-            ) {
+            const overThreshold = Number.parseInt(message.over !== undefined ? message.over : message.about, 10);
+            const underThreshold = Number.parseInt(message.under !== undefined ? message.under : message.less, 10);
+            const matchesOver = Number.isFinite(overThreshold) && this.solarData.P_Grid > overThreshold;
+            const matchesUnder = Number.isFinite(underThreshold) && this.solarData.P_Grid < underThreshold;
+
+            if (matchesOver || matchesUnder) {
+                const selectedOver = selectedMessage
+                    ? Number.parseInt(selectedMessage.over !== undefined ? selectedMessage.over : selectedMessage.about, 10)
+                    : NaN;
+                const selectedUnder = selectedMessage
+                    ? Number.parseInt(selectedMessage.under !== undefined ? selectedMessage.under : selectedMessage.less, 10)
+                    : NaN;
+
                 if (
                     !selectedMessage ||
-                    (message.about && parseInt(message.about) > parseInt(selectedMessage.about || -Infinity)) ||
-                    (message.less && parseInt(message.less) < parseInt(selectedMessage.less || Infinity))
+                    (matchesOver && (!Number.isFinite(selectedOver) || overThreshold > selectedOver)) ||
+                    (matchesUnder && (!Number.isFinite(selectedUnder) || underThreshold < selectedUnder))
                 ) {
                     selectedMessage = message;
                 }
