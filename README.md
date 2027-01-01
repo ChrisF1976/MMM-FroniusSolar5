@@ -95,7 +95,7 @@ Add the module to the `config.js` file:
 | **Option**        | **Default**       | **Description**                                                                   |
 |-------------------|-------------------|-----------------------------------------------------------------------------------|
 | `title`           | `"Fronius Solar Monitoring"` | Text displayed at the top of the module.                                      |
-| `displayTitle`    | `true`            | Set to `false` to hide the module title.                                          |
+| `displayTitle`    | `false`           | Set to `true` to show the module title.                                           |
 | `locale`          | `""`              | Locale for number formatting, e.g. `"de-DE"` or `"en-US"`. If empty or malformed, the browser locale is used. |
 | `InverterIPs`     | `["192.168.178.134"]` | Array of inverter IP addresses.                                                |
 | `ShowIndividualInverters`  | `false`  | When true, shows each inverter's data separately                                  |
@@ -165,8 +165,8 @@ Custom styles can be adjusted in the `MMM-FroniusSolar2.css` file.
 |--------------------------------------|--------------|---------------------------------------------------------------------------------------------------------|
 | `P_Akku - 100 > abs(P_Grid)`         | `#a3c49f`    | **Light green**: High battery activity is contributing significantly to the house's energy consumption. |
 | `P_Grid > 150`                       | `#808080`    | **Gray**: High grid consumption is being used to power the house.                                       |
-| `outerPower > 0`                     | `#00ff00`    | **Green**: Positive power flow (house is self-sufficient or partially consuming generated energy).      |
-| `outerPower < 0`                     | `#add8e6`    | **Light blue**: Energy is being exported to the grid (surplus power).                                   |
+| `P_House > 0`                        | `#00ff00`    | **Green**: Positive power flow (house is self-sufficient or partially consuming generated energy).      |
+| `P_House < 0`                        | `#add8e6`    | **Light blue**: Energy is being exported to the grid (surplus power).                                   |
 
 
 ## Dependencies

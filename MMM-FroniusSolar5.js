@@ -1,7 +1,7 @@
 Module.register("MMM-FroniusSolar5", {
     defaults: {
         title: "Fronius Solar Monitoring",
-        displayTitle: true,
+        displayTitle: false,
         locale: "",
         InverterIPs: ["192.168.178.134"],
         ShowIndividualInverters: false,
@@ -70,6 +70,7 @@ Module.register("MMM-FroniusSolar5", {
                 P_Grid: Math.round(payload.data.P_Grid || 0),
                 P_Load: Math.round(payload.data.P_Load || 0),
                 P_PV: Math.round(payload.data.P_PV || 0),
+                P_House: Math.round(payload.data.P_House || 0),
                 SOCs: socValues,
                 SOC: socValues.length > 0
                     ? Math.round(socValues.reduce((sum, soc) => sum + soc, 0) / socValues.length)
@@ -86,6 +87,7 @@ Module.register("MMM-FroniusSolar5", {
             P_Grid: 0,
             P_Load: 0,
             P_PV: 0,
+            P_House: 0,
             SOC: 0
         };
         
@@ -97,6 +99,7 @@ Module.register("MMM-FroniusSolar5", {
             aggregated.P_Grid += data.P_Grid;
             aggregated.P_Load += data.P_Load;
             aggregated.P_PV += data.P_PV;
+            aggregated.P_House += data.P_House;
             socValues = socValues.concat(data.SOCs || []);
         }
         
@@ -110,7 +113,8 @@ Module.register("MMM-FroniusSolar5", {
             P_Akku: aggregated.P_Akku,
             P_Grid: aggregated.P_Grid,
             P_Load: aggregated.P_Load,
-            P_PV: aggregated.P_PV
+            P_PV: aggregated.P_PV,
+            P_House: aggregated.P_House
         };
         
         this.solarSOC = aggregated.SOC;
@@ -144,7 +148,7 @@ Module.register("MMM-FroniusSolar5", {
                 inverterWrapper.appendChild(header);
                 
                 const data = this.inverterData[ip];
-                const svg = this.createInverterSVG(data.P_Akku, data.P_Grid, data.P_Load, data.P_PV, data.SOC);
+                const svg = this.createInverterSVG(data.P_Akku, data.P_Grid, data.P_House, data.P_PV, data.SOC);
                 inverterWrapper.appendChild(svg);
                 
                 wrapper.appendChild(inverterWrapper);
@@ -153,7 +157,7 @@ Module.register("MMM-FroniusSolar5", {
             const svg = this.createInverterSVG(
                 this.solarData.P_Akku, 
                 this.solarData.P_Grid, 
-                this.solarData.P_Load, 
+                this.solarData.P_House, 
                 this.solarData.P_PV, 
                 this.solarSOC
             );
@@ -167,11 +171,10 @@ Module.register("MMM-FroniusSolar5", {
         return wrapper;
     },
     
-    createInverterSVG: function(P_Akku, P_Grid, P_Load, P_PV, SOC) {
+    createInverterSVG: function(P_Akku, P_Grid, P_House, P_PV, SOC) {
         const radius = this.config.Radius || 80;
         const strokeWidth = 12;
         const svgSize = 350;
-        const outerPower = P_Load;
         const formatOptions = { maximumFractionDigits: 0 };
         let numberFormat;
         try {
@@ -198,7 +201,7 @@ Module.register("MMM-FroniusSolar5", {
             houseColor = "#a3c49f";
         } else if (P_Grid > 150) {
             houseColor = "#808080";
-        } else if (outerPower > 0) {
+        } else if (P_House > 0) {
             houseColor = "#00ff00";
         } else {
             houseColor = "#1f84ff";
@@ -331,12 +334,12 @@ Module.register("MMM-FroniusSolar5", {
         const pvPercentage = Math.max(0, Math.min((P_PV || 0) / pvMaxPower, 1));
         const gridPercentage = Math.max(0, Math.min(Math.abs(P_Grid || 0) / maxPower, 1));
         const socPercentage = Math.max(0, Math.min((SOC || 0) / 100, 1));
-        const housePercentage = Math.max(0, Math.min(Math.abs(P_Load || 0) / maxPower, 1));
+        const housePercentage = Math.max(0, Math.min(Math.abs(P_House || 0) / maxPower, 1));
 
         svg.appendChild(createGauge(positions.PV.x, positions.PV.y, `${formatNumber(P_PV || 0)} W`, null, pvPercentage, pvColor, "PV", this.config.icons.P_PV, "top"));
         svg.appendChild(createGauge(positions.Grid.x, positions.Grid.y, `${formatNumber(P_Grid || 0)} W`, null, gridPercentage, gridColor, "Grid", this.config.icons.P_Grid, "top"));
         svg.appendChild(createGauge(positions.Akku.x, positions.Akku.y, SOC === null ? "N/A" : `${formatNumber(SOC)}%`, `${formatNumber(P_Akku || 0)} W`, socPercentage, akkuColor, "Akku", this.config.icons.P_Akku, "bottom"));
-        svg.appendChild(createGauge(positions.House.x, positions.House.y, `${formatNumber(Math.abs(P_Load || 0))} W`, null, housePercentage, houseColor, "House", this.config.icons.P_Load, "bottom"));
+        svg.appendChild(createGauge(positions.House.x, positions.House.y, `${formatNumber(P_House || 0)} W`, null, housePercentage, houseColor, "House", this.config.icons.P_Load, "bottom"));
 
         return svg;
     },
