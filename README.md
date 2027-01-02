@@ -178,6 +178,15 @@ Power flows between elements (e.g., PV → Grid, PV → House) are represented a
 ### Dynamic Messages
 - Displays context-sensitive messages based on `P_Grid` values.
 
+### Positive and Negative Values
+
+The module follows the Fronius sign convention: positive values flow to the house, negative values flow away from it.
+
+| **Gauge** | **Positive**                 | **Negative**             |
+|-----------|------------------------------|--------------------------|
+| Akku      | Battery is discharging       | Battery is charging      |
+| Grid      | Power is drawn from the grid | Power is fed to the grid |
+
 ## Styling
 
 Custom styles can be adjusted in the `MMM-FroniusSolar2.css` file.
